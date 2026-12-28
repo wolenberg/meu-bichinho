@@ -742,7 +742,7 @@ function salva() { try { localStorage.setItem(CHAVE, JSON.stringify(db)); salvou
 // Ask the browser not to evict the saves when the disk is full.
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
 let jog = null; // current player
-const novoPet = (ger = 0, med = 0) => ({ fase: 0, xp: 0, car: 0, ger, med, f: 60, l: 45, a: 60, s: 40, e: 85, h: 90, dias: 0, cd: { d: 1, b: 3, c: 8, v: 5 }, t: Date.now() });
+const novoPet = (ger = 0, med = 0) => ({ fase: 0, xp: 0, car: 0, ger, med, f: 60, l: 45, a: 60, s: 40, e: 85, h: 90, dias: 0, cd: { d: 2, b: 5, c: 12, v: 8 }, t: Date.now() });
 const bicho = () => jog.pets[jog.pet];
 const LIMITE = [0, 40, 140, 300, 460]; // growth points of the first versions, only used to convert old saves
 
@@ -1105,7 +1105,7 @@ arruma(b); const tot = DIAS[b.fase], pc = Math.min(100, Math.round(100 * b.dias 
   const visto = (ok, ic, t) => `<span class="visto ${ok ? 'sim' : ''}" title="${t}">${ic}<b>${t}</b></span>`;
   palco.innerHTML = cena(CENA.evolui) + topo(`${PETS[jog.pet].nome} está crescendo`, b.med ? `<span class="pil">${b.med} ${b.med === 1 ? 'mestre formado' : 'mestres formados'}</span>` : '') +
     POS.map(([x, y, w], i) => `<div class="fase ${i > b.fase ? 'sombra' : ''}" style="left:${x}px;top:${y}px">${pet(jog.pet, i, w, b.ger)}</div><b class="fn" style="left:${x + w / 2}px">${i > b.fase ? '?' : NOME_FASE[i]}</b>`).join('') +
-    `<div class="xp"><span>${novo ? 'O mestre guardou um ovo novo para você!' : `${b.dias} de ${tot} dias bem cuidados`}</span>${novo ? '<button class="pil gr co" data-a="novo">Receber o ovo</button>' : `<i><u style="width:${pc}%"></u></i>${visto(b.cm || b.f >= 60, IC.comer, 'Comeu')}${visto(b.ds >= DORMIU, IC.dormir, 'Dormiu')}${visto(b.h >= 30, IC.saude, 'Saúde')}`}</div>`;
+    `<div class="xp"><span>${novo ? 'O mestre guardou um ovo novo para você!' : `${b.dias} de ${tot} dias bem cuidados`}</span>${novo ? '<button class="pil gr co" data-a="novo">Receber o ovo</button>' : `<i><u style="width:${pc}%"></u></i>${visto(comido(b), IC.comer, 'Barriga')}${visto(descansado(b), IC.dormir, 'Energia')}${visto(b.h >= 30, IC.saude, 'Saúde')}`}</div>`;
   H = { volta: () => ir(quarto, 'quieto'), novo: () => { /* coins and clothes stay in the family */ jog.pets[jog.pet] = Object.assign(novoPet(b.ger + 1, b.med + 1), { mo: b.mo || 0, ac: b.ac || [], us: b.us || {} }); salva(); som.festa(); ir(quarto); } };
   if (novo) fala('Um novo ovo chegou!');
 }
@@ -1419,13 +1419,13 @@ function baloes(nv = jog.nb || 0) {
 
 
 // ---------- Calendar, growing days and health ----------
-// One day lasts 6 real minutes: 4 of daylight (6:00 to 20:00) and 2 of night (20:00 to 6:00), which goes faster while the pet sleeps. A season has 30 days.
-const DIA = 360, LUZ = 240, FORA = 3 * DIA / 86400; // with the game closed at most 3 game days pass per real day
+// One day lasts 225 real seconds: 150 of daylight (6:00 to 20:00) and 75 of night (20:00 to 6:00), which goes faster while the pet sleeps. A season has 30 days.
+const DIA = 225, LUZ = 150, FORA = 3 * DIA / 86400; // with the game closed at most 3 game days pass per real day
 const DIAS = [0, 10, 20, 60, 60]; // well cared days needed to leave each stage
-const CUIDADO = { d: 2, b: 4, c: 10, v: 20 }; // days between: teeth, bath, check-up, vaccine
+const CUIDADO = { d: 3, b: 6, c: 15, v: 30 }; // days between: teeth, bath, check-up, vaccine
 const PENA = { d: 4, b: 3, c: 5, v: 6 }; // health lost per day when that care is late
 const SONO_SEG = 100 / (DIA - LUZ); // sleep points per second of game time: one night refills an empty bar
-const DORMIU = 30; // seconds of game time asleep that count as a night of sleep
+const DORMIU = 20; // seconds of game time asleep that count as a night of sleep
 const RAPIDO = 10; // while the pet sleeps, the game clock runs this many times faster
 const diaTotal = () => Math.floor((jog.rel || 0) / DIA), estacao = () => Math.floor(diaTotal() / 30) % 4, diaMes = () => diaTotal() % 30 + 1, ano = () => Math.floor(diaTotal() / 120) + 1;
 const segDia = () => (jog.rel || 0) % DIA, noite = () => segDia() >= LUZ;
@@ -1443,10 +1443,11 @@ function arruma(b) {
   return b;
 }
 const piso = (b, k, v, min) => { b[k] = v >= b[k] ? Math.min(100, v) : Math.max(Math.min(b[k], min), v); };
-// End of a day: it counts for growing only if the pet ate, slept and was not ill.
+// End of a day: it counts for growing only if the pet is fed, rested and not ill.
+const comido = (b) => !!b.cm || b.f >= 40, descansado = (b) => b.ds >= DORMIU || b.e >= 40;
 function fimDoDia(b, fora) {
   if (!b.fase) return;
-  b.ok = (b.cm || b.f >= 60) && b.ds >= DORMIU && b.h >= 30 ? 1 : 0; if (b.ok) b.dias = Math.min(DIAS[b.fase], b.dias + 1);
+  b.ok = comido(b) && descansado(b) && b.h >= 30 ? 1 : 0; if (b.ok) b.dias = Math.min(DIAS[b.fase], b.dias + 1);
   let p = 0; for (const k in CUIDADO) { if (b.cd[k] <= 0) p += PENA[k]; else b.cd[k]--; }
   piso(b, 'h', b.h + (p ? -p : b.l >= 45 ? 6 : 0), fora ? 35 : 10);
   if (combina(b)) b.a = Math.min(100, b.a + 10);
