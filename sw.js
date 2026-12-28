@@ -1,5 +1,5 @@
 // Offline support: fresh page when online, saved copy when offline or slow.
-const CACHE = 'meu-bichinho-0b8a92319e';
+const CACHE = 'meu-bichinho-531534fd77';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './icone-maskable.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
 // Only this game's old caches are removed; player progress lives in localStorage and is never touched here.

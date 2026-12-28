@@ -1421,7 +1421,7 @@ function baloes(nv = jog.nb || 0) {
 // ---------- Calendar, growing days and health ----------
 // One day lasts 225 real seconds: 150 of daylight (6:00 to 20:00) and 75 of night (20:00 to 6:00), which goes faster while the pet sleeps. A season has 30 days.
 const DIA = 225, LUZ = 150, FORA = 3 * DIA / 86400; // with the game closed at most 3 game days pass per real day
-const DIAS = [0, 10, 20, 60, 60]; // well cared days needed to leave each stage
+const DIAS = [0, 10, 20, 30, 30]; // well cared days needed to leave each stage; the last two take one season each
 const CUIDADO = { d: 3, b: 6, c: 15, v: 30 }; // days between: teeth, bath, check-up, vaccine
 const PENA = { d: 4, b: 3, c: 5, v: 6 }; // health lost per day when that care is late
 const SONO_SEG = 100 / (DIA - LUZ); // sleep points per second of game time: one night refills an empty bar
