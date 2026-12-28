@@ -663,7 +663,7 @@ const PRECISA = 15; // below this the pet asks to eat or sleep before playing
 function passaTempo(b) {
   if (b.e === undefined) b.e = 80; // saves from the first version had no sleep bar
   const h = Math.max(0, (Date.now() - b.t) / 36e5);
-  if (b.z) { b.e = Math.min(100, b.e + h * 3600 * SONO_SEG); b.t = Date.now(); return; }
+  if (b.z) { b.e = Math.min(100, b.e + h * 3600 * SONO_SEG * RAPIDO); b.t = Date.now(); return; }
   if (h > 0.1) { for (const k in POR_HORA) if (b[k] > CHAO) b[k] = Math.max(CHAO, Math.round(b[k] - h * POR_HORA[k])); b.t = Date.now(); }
 }
 function gasta(f, l, e) {
@@ -977,7 +977,7 @@ function cama() {
   const diz = (t) => { const d = $('.balao'); d.textContent = jog.nivel === 1 ? t.toUpperCase() : t; d.hidden = false; return fala(t); };
   const pinta = () => { palco.classList.toggle('apagado', escuro); $('[data-a=luz]').innerHTML = `<svg width="46" height="54" viewBox="0 0 46 54" aria-hidden="true"><path d="M23 3A18 18 0 0 0 12 35Q15 38 15 42H31Q31 38 34 35A18 18 0 0 0 23 3Z" fill="${escuro ? '#8fa3b5' : '#fff6b8'}" stroke="${INK}" stroke-width="4"/><path d="M16 47H30M19 52H27" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></svg>${escuro ? 'Acender a luz' : 'Apagar a luz'}`; };
   // The pet wakes up when the bar is full, and never before the sun rises.
-  const falta = () => { const s = (100 - b.e) / SONO_SEG, q = segDia(), ate = DIA - q; return Math.ceil(q + s >= LUZ ? Math.max(s, ate) : s); };
+  const falta = () => { const s = (100 - b.e) / SONO_SEG, q = segDia(), ate = DIA - q; return Math.ceil((q + s >= LUZ ? Math.max(s, ate) : s) / RAPIDO); };
   const conta = () => { const s = falta(), el = $('.falta5'); if (el) el.textContent = !escuro ? '' : s > 60 ? `Acorda em ${Math.ceil(s / 60)} minutos. Hora da pausa!` : `Acorda em ${s} segundos`; };
   // A soft lullaby made of single notes; it fades out after a while so the break is quiet.
   const nana = (i = 0) => { if (!escuro || i > 47) return; tom([64, 67, 65, 64, 62, 64, 60, 62][i % 8] ? freq([64, 67, 65, 64, 62, 64, 60, 62][i % 8]) : 0, 1.1, 'sine', 0.06); depois(1100, () => nana(i + 1)); };
@@ -1329,7 +1329,8 @@ const DIA = 720, LUZ = 480, FORA = 3 * DIA / 86400; // with the game closed at m
 const DIAS = [0, 10, 20, 60, 60]; // well cared days needed to leave each stage
 const CUIDADO = { d: 1, b: 2, c: 7, v: 15 }; // days between: teeth, bath, check-up, vaccine
 const PENA = { d: 4, b: 3, c: 5, v: 6 }; // health lost per day when that care is late
-const SONO_SEG = 100 / 240; // sleep points per second: one night refills an empty bar
+const SONO_SEG = 100 / 240; // sleep points per second of game time: one night refills an empty bar
+const RAPIDO = 10; // while the pet sleeps, the game clock runs this many times faster
 const diaTotal = () => Math.floor((jog.rel || 0) / DIA), estacao = () => Math.floor(diaTotal() / 30) % 4, diaMes = () => diaTotal() % 30 + 1, ano = () => Math.floor(diaTotal() / 120) + 1;
 const segDia = () => (jog.rel || 0) % DIA, noite = () => segDia() >= LUZ;
 const hora = () => { const s = segDia(); return (s < LUZ ? 6 + s / LUZ * 14 : 20 + (s - LUZ) / (DIA - LUZ) * 10) % 24; };
@@ -1364,12 +1365,13 @@ function passa() {
   arruma(b); const agora = Date.now(), d = Math.max(0, (agora - (jog.tv || agora)) / 1000); jog.tv = agora;
   if (d > 5) {
     let s = d * FORA; const dormia = !!b.z; passaTempo(b);
-    if (dormia) { b.ds += Math.min(d, 240); if (noite()) s = Math.max(s, Math.min(d, DIA - segDia() + 1)); } // a pet left asleep wakes up in the morning
+    if (dormia) { b.ds += Math.min(d * RAPIDO, 240); if (noite()) s = Math.max(s, Math.min(d * RAPIDO, DIA - segDia() + 1)); } // a pet left asleep wakes up in the morning
     anda(s, true);
   } else {
-    if (b.z) { b.e = Math.min(100, b.e + d * SONO_SEG); b.ds += d; }
+    const j = b.z ? d * RAPIDO : d;
+    if (b.z) { b.e = Math.min(100, b.e + j * SONO_SEG); b.ds += j; }
     else if (b.fase) { piso(b, 'f', b.f - d / 30, 5); piso(b, 'l', b.l - d / 30, 5); piso(b, 'e', b.e - d / (noite() ? 10 : 30), 5); if (b.l < 45) piso(b, 'h', b.h - d / 40, 10); }
-    anda(d, false);
+    anda(j, false);
   }
   b.t = agora;
 }
